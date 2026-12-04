@@ -1,263 +1,388 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>基础深色模式支持</title>
-  <style>
-    /* 基础样式：默认使用浅色主题（当系统偏好不明确或未支持时） */
-    :root {
-      color-scheme: light dark; /* 告诉浏览器此页面同时支持浅色和深色 */
-      --bg: #ffffff;
-      --text: #1a1a1a;
-      --card-bg: #f5f5f5;
-      --border: #cccccc;
-      --accent: #0066cc;
-      --button-bg: #e0e0e0;
-      --button-text: #1a1a1a;
-    }
-
-    /* 深色主题变量：当系统偏好为深色时自动应用 */
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #121212;
-        --text: #e0e0e0;
-        --card-bg: #1e1e1e;
-        --border: #333333;
-        --accent: #6699ff;
-        --button-bg: #2c2c2c;
-        --button-text: #e0e0e0;
-      }
-    }
-
-    /* 可选：如果希望用户手动切换时覆盖系统偏好，可使用 class 策略（这里加一个简单的按钮演示手动切换） */
-    /* 手动切换类：.light-mode 和 .dark-mode 可以覆盖系统设置 */
-    body.light-mode {
-      --bg: #ffffff;
-      --text: #1a1a1a;
-      --card-bg: #f5f5f5;
-      --border: #cccccc;
-      --accent: #0066cc;
-      --button-bg: #e0e0e0;
-      --button-text: #1a1a1a;
-    }
-
-    body.dark-mode {
-      --bg: #121212;
-      --text: #e0e0e0;
-      --card-bg: #1e1e1e;
-      --border: #333333;
-      --accent: #6699ff;
-      --button-bg: #2c2c2c;
-      --button-text: #e0e0e0;
-    }
-
-    /* 基础重置与字体 */
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding: 2rem 1rem;
-      min-height: 100vh;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      font-size: 2rem;
-      margin-bottom: 1rem;
-      color: var(--text);
-    }
-
-    h2 {
-      font-size: 1.5rem;
-      margin: 1.5rem 0 0.5rem;
-    }
-
-    p {
-      margin-bottom: 1rem;
-    }
-
-    .card {
-      background-color: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      margin: 1.5rem 0;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .accent-text {
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    button {
-      background-color: var(--button-bg);
-      color: var(--button-text);
-      border: 1px solid var(--border);
-      padding: 0.6rem 1.2rem;
-      border-radius: 8px;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-      font-family: inherit;
-    }
-
-    button:hover {
-      background-color: var(--accent);
-      color: white;
-      border-color: var(--accent);
-    }
-
-    .theme-toggle {
-      display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .theme-toggle button {
-      flex: 0 0 auto;
-    }
-
-    /* 简单的响应式 */
-    @media (max-width: 600px) {
-      body {
-        padding: 1rem;
-      }
-      h1 {
-        font-size: 1.6rem;
-      }
-    }
-
-    /* 演示：清晰地区分当前主题 */
-    .status-badge {
-      display: inline-block;
-      padding: 0.2rem 0.6rem;
-      background-color: var(--border);
-      border-radius: 20px;
-      font-size: 0.85rem;
-      margin-left: 0.5rem;
-    }
-  </style>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>UA 检测站（IE6 ~ 最新版 Chrome/Firefox/Safari）</title>
+<style type="text/css">
+body {
+    font-family: Arial, "宋体", sans-serif;
+    background: #f0f0f0;
+    margin: 0;
+    padding: 20px;
+}
+#container {
+    width: 640px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 20px;
+}
+h1 {
+    font-size: 20px;
+    border-bottom: 2px solid #333;
+    padding-bottom: 10px;
+}
+.info-item {
+    margin: 10px 0;
+    padding: 8px;
+    background: #f9f9f9;
+    border-left: 4px solid #0066cc;
+}
+.label {
+    font-weight: bold;
+    color: #333;
+}
+.value {
+    color: #0066cc;
+}
+#ua-raw {
+    background: #333;
+    color: #0f0;
+    padding: 12px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    word-wrap: break-word;
+    overflow: auto;
+    max-height: 200px;
+}
+#error-tip {
+    color: red;
+    display: none;
+}
+.note {
+    font-size: 12px;
+    color: #666;
+    margin-top: 10px;
+}
+</style>
 </head>
 <body>
-  <div class="container">
-    <div class="theme-toggle">
-      <button id="theme-auto" title="跟随系统">跟随系统</button>
-      <button id="theme-light" title="浅色模式">浅色</button>
-      <button id="theme-dark" title="深色模式">深色</button>
+
+<div id="container">
+    <h1>User-Agent 检测站</h1>
+
+    <div id="error-tip">
+        当前浏览器未提供有效的 User-Agent 信息。
     </div>
 
-    <h1>基础深色模式支持</h1>
-    
-    <p>这个页面自动响应系统的深色/浅色偏好（通过 <code>prefers-color-scheme</code>）。你也可以使用上方的按钮手动切换。</p>
-    
-    <div class="card">
-      <h2>👋 你好，世界！</h2>
-      <p>这是一个 <span class="accent-text">强调文本</span> 示例。所有颜色都基于 CSS 自定义属性（变量），因此主题切换非常轻松。</p>
-      <p>当前主题状态：<span class="status-badge" id="theme-status">检测中…</span></p>
+    <div class="info-item">
+        <span class="label">原始 User-Agent：</span>
+        <div id="ua-raw">正在读取……</div>
     </div>
 
-    <h2>📋 特性</h2>
-    <ul style="margin-left: 1.5rem; margin-bottom: 1rem;">
-      <li>使用 <code>prefers-color-scheme</code> 自动适配系统深色/浅色设置</li>
-      <li>通过 <code>color-scheme</code> 属性让浏览器原生控件也适配</li>
-      <li>所有颜色使用 CSS 变量，易于维护和扩展</li>
-      <li>平滑的过渡效果</li>
-      <li>包含手动切换按钮作为演示（实际项目可根据需求取舍）</li>
-    </ul>
-
-    <div class="card">
-      <h2>🔧 如何实现的？</h2>
-      <p>核心是以下 CSS：</p>
-      <pre style="background: var(--bg); padding: 0.8rem; border-radius: 6px; border: 1px solid var(--border); overflow-x: auto;"><code>@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121212;
-    --text: #e0e0e0;
-    /* ...其他变量 */
-  }
-}</code></pre>
-      <p>同时，在 <code>body</code> 上使用 <code>color-scheme: light dark</code> 让浏览器知道页面支持两种模式。</p>
+    <div class="info-item">
+        <span class="label">浏览器：</span>
+        <span class="value" id="browser-name">检测中……</span>
     </div>
 
-    <p style="font-size: 0.9rem; opacity: 0.8; margin-top: 2rem;">🔍 尝试切换你的操作系统主题，或使用上方按钮查看变化。</p>
-  </div>
+    <div class="info-item">
+        <span class="label">版本：</span>
+        <span class="value" id="browser-version">检测中……</span>
+    </div>
 
-  <script>
-    (function() {
-      // 获取元素
-      const themeStatus = document.getElementById('theme-status');
-      const body = document.body;
-      const buttons = {
-        auto: document.getElementById('theme-auto'),
-        light: document.getElementById('theme-light'),
-        dark: document.getElementById('theme-dark')
-      };
+    <div class="info-item">
+        <span class="label">版本来源：</span>
+        <span class="value" id="version-source">检测中……</span>
+    </div>
 
-      // 更新状态文字（同时显示系统偏好和当前类）
-      function updateStatus() {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const systemPref = prefersDark ? '深色' : '浅色';
-        
-        let currentMode = '跟随系统';
-        if (body.classList.contains('light-mode')) currentMode = '强制浅色';
-        if (body.classList.contains('dark-mode')) currentMode = '强制深色';
-        
-        themeStatus.textContent = `${currentMode} (系统偏好: ${systemPref})`;
-      }
+    <div class="info-item">
+        <span class="label">渲染引擎：</span>
+        <span class="value" id="engine-info">检测中……</span>
+    </div>
 
-      // 移除手动类
-      function removeManualClasses() {
-        body.classList.remove('light-mode', 'dark-mode');
-      }
+    <div class="info-item">
+        <span class="label">操作系统：</span>
+        <span class="value" id="os-info">检测中……</span>
+    </div>
 
-      // 设置跟随系统
-      function setAuto() {
-        removeManualClasses();
-        updateStatus();
-      }
+    <div class="info-item">
+        <span class="label">设备类型：</span>
+        <span class="value" id="device-type">检测中……</span>
+    </div>
 
-      // 设置浅色
-      function setLight() {
-        removeManualClasses();
-        body.classList.add('light-mode');
-        updateStatus();
-      }
+    <div class="info-item">
+        <span class="label">IE 兼容模式：</span>
+        <span class="value" id="compat-mode">检测中……</span>
+    </div>
 
-      // 设置深色
-      function setDark() {
-        removeManualClasses();
-        body.classList.add('dark-mode');
-        updateStatus();
-      }
+    <div class="note">
+        提示：Chrome 110+ 的 UA 字符串中 minor/build/patch 被冻结为 0，
+        本页优先使用 UA-CH（User-Agent Client Hints）提供的主版本号；
+        Firefox / Safari 不支持 UA-CH，仍从 UA 字符串解析。
+    </div>
+</div>
 
-      // 绑定按钮事件
-      buttons.auto.addEventListener('click', setAuto);
-      buttons.light.addEventListener('click', setLight);
-      buttons.dark.addEventListener('click', setDark);
+<script type="text/javascript">
+/* ============================================================
+ * 工具函数（全部 ES3，兼容 IE6）
+ * ============================================================ */
+function contains(str, sub) {
+    return str.indexOf(sub) > -1;
+}
 
-      // 监听系统主题变化，更新状态文字
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      mediaQuery.addEventListener('change', updateStatus);
+function extractVersion(ua, token) {
+    var pos = ua.indexOf(token);
+    if (pos === -1) return "";
+    var rest = ua.substring(pos + token.length);
+    var m = /^[0-9._]+/.exec(rest);
+    if (!m) return "";
+    var v = m[0];
+    while (v.length > 0) {
+        var last = v.charAt(v.length - 1);
+        if (last === "." || last === "_") {
+            v = v.substring(0, v.length - 1);
+        } else {
+            break;
+        }
+    }
+    var out = "";
+    for (var i = 0; i < v.length; i++) {
+        var ch = v.charAt(i);
+        out += (ch === "_") ? "." : ch;
+    }
+    return out;
+}
 
-      // 初始化状态
-      updateStatus();
+/* ============================================================
+ * 1. 原始 UA
+ * ============================================================ */
+var rawUA = "";
+try {
+    rawUA = navigator.userAgent || "";
+} catch (e) {
+    rawUA = "";
+}
 
-      // 可选：如果浏览器不支持 matchMedia，简单降级（但现代浏览器都支持）
-      // 此处无需额外处理
-    })();
-  </script>
+var uaRawEl = document.getElementById("ua-raw");
+if (rawUA) {
+    uaRawEl.innerHTML = rawUA;
+} else {
+    uaRawEl.innerHTML = "（空）";
+    document.getElementById("error-tip").style.display = "block";
+}
+
+/* ============================================================
+ * 2. 尝试 UA-CH（Chrome / Edge / Opera 支持，IE6/Firefox/Safari 没有）
+ * ============================================================ */
+var uaChBrand = "";
+var uaChVersion = "";
+var uaChMobile = null;
+
+if (navigator.userAgentData) {
+    try {
+        var brands = navigator.userAgentData.brands || [];
+        var realBrands = [];
+        for (var bi = 0; bi < brands.length; bi++) {
+            var bn = brands[bi].brand || "";
+            /* 过滤 GREASE 品牌（Not A;Brand / Not_A Brand 等） */
+            if (bn.indexOf("Not") === -1 && bn.indexOf("Brand") === -1) {
+                realBrands.push(brands[bi]);
+            }
+        }
+        var priority = ["Microsoft Edge", "Opera", "Google Chrome", "Chromium"];
+        for (var pi = 0; pi < priority.length && !uaChBrand; pi++) {
+            for (var rj = 0; rj < realBrands.length; rj++) {
+                if (realBrands[rj].brand === priority[pi]) {
+                    uaChBrand = realBrands[rj].brand;
+                    uaChVersion = realBrands[rj].version;
+                    break;
+                }
+            }
+        }
+        if (!uaChBrand && realBrands.length > 0) {
+            uaChBrand = realBrands[0].brand;
+            uaChVersion = realBrands[0].version;
+        }
+        uaChMobile = navigator.userAgentData.mobile;
+    } catch (e) {
+        /* 忽略，回退到 UA 字符串 */
+    }
+}
+
+/* ============================================================
+ * 3. UA 字符串解析（顺序很重要）
+ * ============================================================ */
+var uaBrowserName = "未知浏览器";
+var uaBrowserVersion = "";
+var engineInfo = "未知";
+var osInfo = "未知系统";
+var deviceType = "未知";
+var isCompatMode = false;
+
+/* ---- 3.1 现代浏览器（按优先级） ---- */
+if (contains(rawUA, "EdgiOS/")) {
+    uaBrowserName = "Microsoft Edge (iOS)";
+    uaBrowserVersion = extractVersion(rawUA, "EdgiOS/");
+    engineInfo = "WebKit";
+} else if (contains(rawUA, "EdgA/")) {
+    uaBrowserName = "Microsoft Edge (Android)";
+    uaBrowserVersion = extractVersion(rawUA, "EdgA/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "Edg/")) {
+    uaBrowserName = "Microsoft Edge";
+    uaBrowserVersion = extractVersion(rawUA, "Edg/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "Edge/")) {
+    uaBrowserName = "Microsoft Edge (EdgeHTML)";
+    uaBrowserVersion = extractVersion(rawUA, "Edge/");
+    engineInfo = "EdgeHTML";
+} else if (contains(rawUA, "OPiOS/")) {
+    uaBrowserName = "Opera (iOS)";
+    uaBrowserVersion = extractVersion(rawUA, "OPiOS/");
+    engineInfo = "WebKit";
+} else if (contains(rawUA, "OPR/")) {
+    uaBrowserName = "Opera";
+    uaBrowserVersion = extractVersion(rawUA, "OPR/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "Opera/")) {
+    uaBrowserName = "Opera (Presto)";
+    uaBrowserVersion = extractVersion(rawUA, "Opera/");
+    engineInfo = "Presto";
+} else if (contains(rawUA, "CriOS/")) {
+    uaBrowserName = "Chrome (iOS)";
+    uaBrowserVersion = extractVersion(rawUA, "CriOS/");
+    engineInfo = "WebKit";
+} else if (contains(rawUA, "FxiOS/")) {
+    uaBrowserName = "Firefox (iOS)";
+    uaBrowserVersion = extractVersion(rawUA, "FxiOS/");
+    engineInfo = "WebKit";
+} else if (contains(rawUA, "Chrome/")) {
+    uaBrowserName = "Chrome";
+    uaBrowserVersion = extractVersion(rawUA, "Chrome/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "Firefox/")) {
+    uaBrowserName = "Firefox";
+    uaBrowserVersion = extractVersion(rawUA, "Firefox/");
+    engineInfo = "Gecko";
+} else if (contains(rawUA, "Safari/") && contains(rawUA, "Version/")) {
+    uaBrowserName = "Safari";
+    uaBrowserVersion = extractVersion(rawUA, "Version/");
+    engineInfo = "WebKit";
+}
+
+/* ---- 3.2 IE 系列（含 IE6 原生、IE8~11 兼容模式） ---- */
+var msieVer = extractVersion(rawUA, "MSIE ");
+var tridentVer = extractVersion(rawUA, "Trident/");
+
+if (msieVer) {
+    uaBrowserName = "Internet Explorer";
+    uaBrowserVersion = msieVer;
+    if (tridentVer) {
+        var ieKernel = "";
+        if (tridentVer.indexOf("7.") === 0) ieKernel = "11";
+        else if (tridentVer.indexOf("6.") === 0) ieKernel = "10";
+        else if (tridentVer.indexOf("5.") === 0) ieKernel = "9";
+        else if (tridentVer.indexOf("4.") === 0) ieKernel = "8";
+        if (ieKernel && parseFloat(msieVer) < parseFloat(ieKernel)) {
+            isCompatMode = true;
+            engineInfo = "Trident " + tridentVer + "（IE" + ieKernel + " 内核，兼容模式）";
+        } else {
+            engineInfo = "Trident " + tridentVer;
+        }
+    } else {
+        engineInfo = "Trident（原生 IE" + msieVer + "）";
+    }
+} else if (tridentVer) {
+    /* IE11 原生：没有 MSIE，有 Trident/7.0 + rv:11.0 */
+    uaBrowserName = "Internet Explorer";
+    uaBrowserVersion = extractVersion(rawUA, "rv:");
+    engineInfo = "Trident " + tridentVer;
+}
+
+/* ============================================================
+ * 4. 操作系统
+ * ============================================================ */
+if (contains(rawUA, "Windows NT 10.0")) {
+    osInfo = "Windows 10/11";
+} else if (contains(rawUA, "Windows NT 6.3")) {
+    osInfo = "Windows 8.1";
+} else if (contains(rawUA, "Windows NT 6.2")) {
+    osInfo = "Windows 8";
+} else if (contains(rawUA, "Windows NT 6.1")) {
+    osInfo = "Windows 7";
+} else if (contains(rawUA, "Windows NT 6.0")) {
+    osInfo = "Windows Vista";
+} else if (contains(rawUA, "Windows NT 5.1")) {
+    osInfo = "Windows XP";
+} else if (contains(rawUA, "Windows NT 5.0")) {
+    osInfo = "Windows 2000";
+} else if (contains(rawUA, "Android")) {
+    var androidVer = extractVersion(rawUA, "Android ");
+    osInfo = "Android" + (androidVer ? " " + androidVer : "");
+} else if (contains(rawUA, "iPhone") || contains(rawUA, "iPad") || contains(rawUA, "iPod")) {
+    var iosVer = extractVersion(rawUA, "OS ");
+    osInfo = "iOS" + (iosVer ? " " + iosVer : "");
+} else if (contains(rawUA, "Mac OS X")) {
+    var macVer = extractVersion(rawUA, "Mac OS X ");
+    osInfo = "macOS" + (macVer ? " " + macVer : "");
+} else if (contains(rawUA, "CrOS")) {
+    osInfo = "Chrome OS";
+} else if (contains(rawUA, "Linux")) {
+    osInfo = "Linux";
+}
+
+/* ============================================================
+ * 5. 设备类型
+ * ============================================================ */
+if (uaChMobile === true) {
+    deviceType = "移动设备";
+} else if (uaChMobile === false) {
+    deviceType = "桌面设备";
+} else {
+    if (contains(rawUA, "iPad") || contains(rawUA, "Tablet")) {
+        deviceType = "平板";
+    } else if (contains(rawUA, "Mobile") || contains(rawUA, "iPhone") || contains(rawUA, "Android")) {
+        deviceType = "移动设备";
+    } else {
+        deviceType = "桌面设备";
+    }
+}
+
+/* iPadOS 13+ 桌面模式：UA 伪装成 Macintosh，但触点数 > 1 */
+if (contains(rawUA, "Macintosh") && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1) {
+    deviceType = "平板（iPadOS 桌面模式）";
+}
+
+/* ============================================================
+ * 6. 合并 UA-CH 与 UA 字符串结果
+ * ============================================================ */
+var finalBrowserName = uaBrowserName;
+var finalBrowserVersion = uaBrowserVersion;
+var versionSource = "UA 字符串";
+
+if (uaChBrand) {
+    if (uaChBrand === "Microsoft Edge") {
+        finalBrowserName = "Microsoft Edge";
+    } else if (uaChBrand === "Opera") {
+        finalBrowserName = "Opera";
+    } else if (uaChBrand === "Google Chrome") {
+        finalBrowserName = "Chrome";
+    } else if (uaChBrand === "Chromium") {
+        finalBrowserName = "Chromium";
+    } else {
+        finalBrowserName = uaChBrand;
+    }
+    finalBrowserVersion = uaChVersion;
+    versionSource = "UA-CH（主版本号）";
+
+    if (uaChBrand === "Microsoft Edge" || uaChBrand === "Opera" ||
+        uaChBrand === "Google Chrome" || uaChBrand === "Chromium") {
+        engineInfo = "Blink";
+    }
+}
+
+/* ============================================================
+ * 7. 回填页面（IE6 支持 innerHTML 写 div/span）
+ * ============================================================ */
+document.getElementById("browser-name").innerHTML = finalBrowserName;
+document.getElementById("browser-version").innerHTML = finalBrowserVersion || "未知";
+document.getElementById("version-source").innerHTML = versionSource;
+document.getElementById("engine-info").innerHTML = engineInfo;
+document.getElementById("os-info").innerHTML = osInfo;
+document.getElementById("device-type").innerHTML = deviceType;
+document.getElementById("compat-mode").innerHTML = isCompatMode ? "是" : "否";
+</script>
+
 </body>
 </html>
