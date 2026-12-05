@@ -77,18 +77,28 @@ h1 {
     </div>
 
     <div class="info-item">
-        <span class="label">版本：</span>
+        <span class="label">浏览器版本：</span>
         <span class="value" id="browser-version">检测中……</span>
     </div>
 
     <div class="info-item">
-        <span class="label">版本来源：</span>
+        <span class="label">浏览器版本来源：</span>
         <span class="value" id="version-source">检测中……</span>
     </div>
 
     <div class="info-item">
         <span class="label">渲染引擎：</span>
         <span class="value" id="engine-info">检测中……</span>
+    </div>
+
+    <div class="info-item">
+        <span class="label">渲染引擎版本：</span>
+        <span class="value" id="engine-version">检测中……</span>
+    </div>
+
+    <div class="info-item">
+        <span class="label">渲染引擎版本来源：</span>
+        <span class="value" id="engine-version-source">检测中……</span>
     </div>
 
     <div class="info-item">
@@ -107,9 +117,11 @@ h1 {
     </div>
 
     <div class="note">
-        提示：Chrome 110+ 的 UA 字符串中 minor/build/patch 被冻结为 0，
-        本页优先使用 UA-CH（User-Agent Client Hints）提供的主版本号；
-        Firefox / Safari 不支持 UA-CH，仍从 UA 字符串解析。
+        说明：<br>
+        1. “浏览器版本”取自 UA 字符串中该浏览器自己的版本标识（如 Edg/、OPR/、Firefox/、Version/ 等），与内核版本无关。<br>
+        2. “渲染引擎版本”表示内核版本：Blink 系取 Chromium 大版本号；WebKit 取 AppleWebKit/ 版本；Gecko 取 Firefox 版本；Trident/Presto 取内核版本。<br>
+        3. UA-CH 的 brands 只代表 Chromium 内核身份，不能用来判定浏览器名称（大量国产外壳浏览器在 UA-CH 中仅显示 Chromium），本页仅用它补全 Chromium 内核的主版本号。<br>
+        4. Chrome 110+ 的 UA 字符串中，Chrome/ 的 minor/build/patch 被冻结为 0，因此 Chrome 的浏览器版本只能取主版本号；Firefox / Safari 不受影响。
     </div>
 </div>
 
@@ -144,6 +156,13 @@ function extractVersion(ua, token) {
     return out;
 }
 
+/* 只取主版本号：120.0.0.0 -> 120 */
+function majorOnly(v) {
+    if (!v) return "";
+    var m = /^[0-9]+/.exec(v);
+    return m ? m[0] : v;
+}
+
 /* ============================================================
  * 1. 原始 UA
  * ============================================================ */
@@ -163,36 +182,35 @@ if (rawUA) {
 }
 
 /* ============================================================
- * 2. 尝试 UA-CH（Chrome / Edge / Opera 支持，IE6/Firefox/Safari 没有）
+ * 2. UA-CH：只取 Chromium 内核主版本号，用于渲染引擎版本
+ *    绝不用 brands 判定浏览器名称：
+ *    - Edge / Opera / Samsung Internet 等 brands 里的非 Chromium 项是
+ *      “浏览器品牌”，版本与内核版本并不相同；
+ *    - 大量国产 Chromium 外壳浏览器的 brands 只报 Chromium，报不出自己的名字。
  * ============================================================ */
-var uaChBrand = "";
-var uaChVersion = "";
+var uaChChromiumVersion = "";
 var uaChMobile = null;
 
 if (navigator.userAgentData) {
     try {
         var brands = navigator.userAgentData.brands || [];
-        var realBrands = [];
+        var fallbackVer = "";
         for (var bi = 0; bi < brands.length; bi++) {
             var bn = brands[bi].brand || "";
             /* 过滤 GREASE 品牌（Not A;Brand / Not_A Brand 等） */
-            if (bn.indexOf("Not") === -1 && bn.indexOf("Brand") === -1) {
-                realBrands.push(brands[bi]);
+            if (bn.indexOf("Not") > -1 || bn.indexOf("Brand") > -1) {
+                continue;
+            }
+            if (bn === "Chromium") {
+                uaChChromiumVersion = brands[bi].version || "";
+            }
+            if (!fallbackVer) {
+                fallbackVer = brands[bi].version || "";
             }
         }
-        var priority = ["Microsoft Edge", "Opera", "Google Chrome", "Chromium"];
-        for (var pi = 0; pi < priority.length && !uaChBrand; pi++) {
-            for (var rj = 0; rj < realBrands.length; rj++) {
-                if (realBrands[rj].brand === priority[pi]) {
-                    uaChBrand = realBrands[rj].brand;
-                    uaChVersion = realBrands[rj].version;
-                    break;
-                }
-            }
-        }
-        if (!uaChBrand && realBrands.length > 0) {
-            uaChBrand = realBrands[0].brand;
-            uaChVersion = realBrands[0].version;
+        /* 没有明确的 Chromium 品牌时，退回任一真实品牌的版本号 */
+        if (!uaChChromiumVersion) {
+            uaChChromiumVersion = fallbackVer;
         }
         uaChMobile = navigator.userAgentData.mobile;
     } catch (e) {
@@ -201,114 +219,116 @@ if (navigator.userAgentData) {
 }
 
 /* ============================================================
- * 3. UA 字符串解析（顺序很重要）
+ * 3. UA 字符串解析
+ *    uaBrowserName / uaBrowserVersion  → 浏览器 App 身份与版本
+ *    engineType                        → 渲染引擎类型
  * ============================================================ */
 var uaBrowserName = "未知浏览器";
 var uaBrowserVersion = "";
-var engineInfo = "未知";
+var engineType = "";   /* Blink / WebKit / Gecko / Trident / EdgeHTML / Presto */
 var osInfo = "未知系统";
 var deviceType = "未知";
 var isCompatMode = false;
+var compatNote = "";
 
 /* ---- 3.1 现代浏览器（按优先级） ---- */
 
 if (contains(rawUA, "HuaweiBrowser/")) {
     uaBrowserName = "Huawei Browser";
     uaBrowserVersion = extractVersion(rawUA, "HuaweiBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "SamsungBrowser/")) {
     uaBrowserName = "Samsung Browser";
     uaBrowserVersion = extractVersion(rawUA, "SamsungBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "VivoBrowser/")) {
     uaBrowserName = "vivo Browser";
     uaBrowserVersion = extractVersion(rawUA, "VivoBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "HeyTapBrowser/")) {
     uaBrowserName = "OPPO Browser";
     uaBrowserVersion = extractVersion(rawUA, "HeyTapBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "XiaoMi/MiuiBrowser/")) {
-    // 小米 / 小米（海外）共用特征，不区分海内外
     uaBrowserName = "Xiaomi Browser";
     uaBrowserVersion = extractVersion(rawUA, "XiaoMi/MiuiBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "bdhonorbrowser/")) {
     uaBrowserName = "Honor Browser (Baidu)";
     uaBrowserVersion = extractVersion(rawUA, "bdhonorbrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "HonorBrowser/")) {
     uaBrowserName = "Honor Browser";
     uaBrowserVersion = extractVersion(rawUA, "HonorBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "MZBrowser/")) {
     uaBrowserName = "Meizu Browser";
     uaBrowserVersion = extractVersion(rawUA, "MZBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "MobileLenovoBrowser/")) {
     uaBrowserName = "Lenovo Browser";
     uaBrowserVersion = extractVersion(rawUA, "MobileLenovoBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "Quark/")) {
     uaBrowserName = "Quark Browser";
     uaBrowserVersion = extractVersion(rawUA, "Quark/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "UCBrowser/")) {
     uaBrowserName = "UC Browser";
     uaBrowserVersion = extractVersion(rawUA, "UCBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "MQQBrowser/")) {
     uaBrowserName = "QQ Browser";
     uaBrowserVersion = extractVersion(rawUA, "MQQBrowser/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "EdgiOS/")) {
     uaBrowserName = "Microsoft Edge (iOS)";
     uaBrowserVersion = extractVersion(rawUA, "EdgiOS/");
-    engineInfo = "WebKit";
+    engineType = "WebKit";
 } else if (contains(rawUA, "EdgA/")) {
     uaBrowserName = "Microsoft Edge (Android)";
     uaBrowserVersion = extractVersion(rawUA, "EdgA/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "Edg/")) {
     uaBrowserName = "Microsoft Edge";
     uaBrowserVersion = extractVersion(rawUA, "Edg/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "Edge/")) {
     uaBrowserName = "Microsoft Edge (EdgeHTML)";
     uaBrowserVersion = extractVersion(rawUA, "Edge/");
-    engineInfo = "EdgeHTML";
+    engineType = "EdgeHTML";
 } else if (contains(rawUA, "OPiOS/")) {
     uaBrowserName = "Opera (iOS)";
     uaBrowserVersion = extractVersion(rawUA, "OPiOS/");
-    engineInfo = "WebKit";
+    engineType = "WebKit";
 } else if (contains(rawUA, "OPR/")) {
     uaBrowserName = "Opera";
     uaBrowserVersion = extractVersion(rawUA, "OPR/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "Opera/")) {
     uaBrowserName = "Opera (Presto)";
     uaBrowserVersion = extractVersion(rawUA, "Opera/");
-    engineInfo = "Presto";
+    engineType = "Presto";
 } else if (contains(rawUA, "CriOS/")) {
     uaBrowserName = "Chrome (iOS)";
     uaBrowserVersion = extractVersion(rawUA, "CriOS/");
-    engineInfo = "WebKit";
+    engineType = "WebKit";
 } else if (contains(rawUA, "FxiOS/")) {
     uaBrowserName = "Firefox (iOS)";
     uaBrowserVersion = extractVersion(rawUA, "FxiOS/");
-    engineInfo = "WebKit";
+    engineType = "WebKit";
 } else if (contains(rawUA, "Chrome/")) {
     uaBrowserName = "Chrome";
     uaBrowserVersion = extractVersion(rawUA, "Chrome/");
-    engineInfo = "Blink";
+    engineType = "Blink";
 } else if (contains(rawUA, "Firefox/")) {
     uaBrowserName = "Firefox";
     uaBrowserVersion = extractVersion(rawUA, "Firefox/");
-    engineInfo = "Gecko";
+    engineType = "Gecko";
 } else if (contains(rawUA, "Safari/") && contains(rawUA, "Version/")) {
     uaBrowserName = "Safari";
     uaBrowserVersion = extractVersion(rawUA, "Version/");
-    engineInfo = "WebKit";
+    engineType = "WebKit";
 }
 
 /* ---- 3.2 IE 系列（含 IE6 原生、IE8~11 兼容模式） ---- */
@@ -318,10 +338,169 @@ var tridentVer = extractVersion(rawUA, "Trident/");
 if (msieVer) {
     uaBrowserName = "Internet Explorer";
     uaBrowserVersion = msieVer;
+    engineType = "Trident";
     if (tridentVer) {
         var ieKernel = "";
         if (tridentVer.indexOf("7.") === 0) ieKernel = "11";
         else if (tridentVer.indexOf("6.") === 0) ieKernel = "10";
+        else if (tridentVer.indexOf("5.") === 0) ieKernel = "9";
+        else if (tridentVer.indexOf("4.") === 0) ieKernel = "8";
+        if (ieKernel && parseFloat(msieVer) < parseFloat(ieKernel)) {
+            isCompatMode = true;
+            compatNote = "（IE" + ieKernel + " 内核，兼容模式）";
+        }
+    }
+} else if (tridentVer) {
+    /* IE11 原生：没有 MSIE，有 Trident/7.0 + rv:11.0 */
+    uaBrowserName = "Internet Explorer";
+    uaBrowserVersion = extractVersion(rawUA, "rv:");
+    engineType = "Trident";
+}
+
+/* ============================================================
+ * 4. 操作系统
+ * ============================================================ */
+if (contains(rawUA, "Windows NT 10.0")) {
+    osInfo = "Windows 10/11";
+} else if (contains(rawUA, "Windows NT 6.3")) {
+    osInfo = "Windows 8.1";
+} else if (contains(rawUA, "Windows NT 6.2")) {
+    osInfo = "Windows 8";
+} else if (contains(rawUA, "Windows NT 6.1")) {
+    osInfo = "Windows 7";
+} else if (contains(rawUA, "Windows NT 6.0")) {
+    osInfo = "Windows Vista";
+} else if (contains(rawUA, "Windows NT 5.1")) {
+    osInfo = "Windows XP";
+} else if (contains(rawUA, "Windows NT 5.0")) {
+    osInfo = "Windows 2000";
+} else if (contains(rawUA, "Android")) {
+    var androidVer = extractVersion(rawUA, "Android ");
+    osInfo = "Android" + (androidVer ? " " + androidVer : "");
+} else if (contains(rawUA, "iPhone") || contains(rawUA, "iPad") || contains(rawUA, "iPod")) {
+    var iosVer = extractVersion(rawUA, "OS ");
+    osInfo = "iOS" + (iosVer ? " " + iosVer : "");
+} else if (contains(rawUA, "Mac OS X")) {
+    var macVer = extractVersion(rawUA, "Mac OS X ");
+    osInfo = "macOS" + (macVer ? " " + macVer : "");
+} else if (contains(rawUA, "CrOS")) {
+    osInfo = "Chrome OS";
+} else if (contains(rawUA, "Linux")) {
+    osInfo = "Linux";
+}
+
+/* ============================================================
+ * 5. 设备类型
+ * ============================================================ */
+if (uaChMobile === true) {
+    deviceType = "移动设备";
+} else if (uaChMobile === false) {
+    deviceType = "桌面设备";
+} else {
+    if (contains(rawUA, "iPad") || contains(rawUA, "Tablet")) {
+        deviceType = "平板";
+    } else if (contains(rawUA, "Mobile") || contains(rawUA, "iPhone") || contains(rawUA, "Android")) {
+        deviceType = "移动设备";
+    } else {
+        deviceType = "桌面设备";
+    }
+}
+
+/* iPadOS 13+ 桌面模式：UA 伪装成 Macintosh，但触点数 > 1 */
+if (contains(rawUA, "Macintosh") && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1) {
+    deviceType = "平板（iPadOS 桌面模式）";
+}
+
+/* ============================================================
+ * 6. 渲染引擎名称 + 版本
+ *    浏览器名/版本完全保持上面 UA 解析结果，UA-CH 不参与。
+ * ============================================================ */
+/* UA 字符串没认出来、但 UA-CH 确认是 Chromium 的，引擎仍可标为 Blink */
+if (!engineType && uaChChromiumVersion) {
+    engineType = "Blink";
+}
+
+var engineName = "未知";
+var engineVersion = "未知";
+var engineVersionSource = "—";
+var engineSuffix = "";
+
+if (engineType === "Blink") {
+    engineName = "Blink";
+    var chromiumMajor = "";
+    if (uaChChromiumVersion) {
+        chromiumMajor = majorOnly(uaChChromiumVersion);
+        engineVersionSource = "UA-CH（Chromium 主版本号）";
+    } else {
+        var chromeVer = extractVersion(rawUA, "Chrome/");
+        if (!chromeVer) chromeVer = extractVersion(rawUA, "Chromium/");
+        if (chromeVer) {
+            chromiumMajor = majorOnly(chromeVer);
+            engineVersionSource = "UA 字符串（Chrome/ 主版本号）";
+        }
+    }
+    engineVersion = chromiumMajor ? ("Chromium " + chromiumMajor) : "未知";
+    if (!chromiumMajor) engineVersionSource = "—";
+} else if (engineType === "WebKit") {
+    engineName = "WebKit";
+    var webkitVer = extractVersion(rawUA, "AppleWebKit/");
+    if (webkitVer) {
+        engineVersion = "WebKit " + webkitVer;
+        engineVersionSource = "UA 字符串（AppleWebKit/）";
+    }
+} else if (engineType === "Gecko") {
+    engineName = "Gecko";
+    var firefoxVer = extractVersion(rawUA, "Firefox/");
+    var geckoBuild = extractVersion(rawUA, "Gecko/");
+    if (firefoxVer) {
+        engineVersion = "Gecko（Firefox " + firefoxVer + "）";
+        engineVersionSource = "UA 字符串（Firefox/）";
+    } else if (geckoBuild) {
+        engineVersion = "Gecko " + geckoBuild;
+        engineVersionSource = "UA 字符串（Gecko/）";
+    }
+} else if (engineType === "Trident") {
+    engineName = "Trident";
+    if (tridentVer) {
+        engineVersion = "Trident " + tridentVer;
+        engineVersionSource = "UA 字符串（Trident/）";
+    } else if (msieVer) {
+        engineVersion = "Trident（原生 IE" + msieVer + "）";
+        engineVersionSource = "UA 字符串（MSIE）";
+    }
+    engineSuffix = compatNote;
+} else if (engineType === "EdgeHTML") {
+    engineName = "EdgeHTML";
+    var edgeVer = extractVersion(rawUA, "Edge/");
+    if (edgeVer) {
+        engineVersion = "EdgeHTML " + majorOnly(edgeVer);
+        engineVersionSource = "UA 字符串（Edge/）";
+    }
+} else if (engineType === "Presto") {
+    engineName = "Presto";
+    var prestoVer = extractVersion(rawUA, "Presto/");
+    if (prestoVer) {
+        engineVersion = "Presto " + prestoVer;
+        engineVersionSource = "UA 字符串（Presto/）";
+    }
+}
+
+/* ============================================================
+ * 7. 回填页面（IE6 支持 innerHTML 写 div/span）
+ * ============================================================ */
+document.getElementById("browser-name").innerHTML = uaBrowserName;
+document.getElementById("browser-version").innerHTML = uaBrowserVersion || "未知";
+document.getElementById("version-source").innerHTML = uaBrowserVersion ? "UA 字符串" : "—";
+document.getElementById("engine-info").innerHTML = engineName + engineSuffix;
+document.getElementById("engine-version").innerHTML = engineVersion;
+document.getElementById("engine-version-source").innerHTML = engineVersionSource;
+document.getElementById("os-info").innerHTML = osInfo;
+document.getElementById("device-type").innerHTML = deviceType;
+document.getElementById("compat-mode").innerHTML = isCompatMode ? "是" : "否";
+</script>
+
+</body>
+</html>) === 0) ieKernel = "10";
         else if (tridentVer.indexOf("5.") === 0) ieKernel = "9";
         else if (tridentVer.indexOf("4.") === 0) ieKernel = "8";
         if (ieKernel && parseFloat(msieVer) < parseFloat(ieKernel)) {
