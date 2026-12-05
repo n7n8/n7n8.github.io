@@ -211,7 +211,57 @@ var deviceType = "未知";
 var isCompatMode = false;
 
 /* ---- 3.1 现代浏览器（按优先级） ---- */
-if (contains(rawUA, "EdgiOS/")) {
+
+if (contains(rawUA, "HuaweiBrowser/")) {
+    uaBrowserName = "Huawei Browser";
+    uaBrowserVersion = extractVersion(rawUA, "HuaweiBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "SamsungBrowser/")) {
+    uaBrowserName = "Samsung Browser";
+    uaBrowserVersion = extractVersion(rawUA, "SamsungBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "VivoBrowser/")) {
+    uaBrowserName = "vivo Browser";
+    uaBrowserVersion = extractVersion(rawUA, "VivoBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "HeyTapBrowser/")) {
+    uaBrowserName = "OPPO Browser";
+    uaBrowserVersion = extractVersion(rawUA, "HeyTapBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "XiaoMi/MiuiBrowser/")) {
+    // 小米 / 小米（海外）共用特征，不区分海内外
+    uaBrowserName = "Xiaomi Browser";
+    uaBrowserVersion = extractVersion(rawUA, "XiaoMi/MiuiBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "bdhonorbrowser/")) {
+    uaBrowserName = "Honor Browser (Baidu)";
+    uaBrowserVersion = extractVersion(rawUA, "bdhonorbrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "HonorBrowser/")) {
+    uaBrowserName = "Honor Browser";
+    uaBrowserVersion = extractVersion(rawUA, "HonorBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "MZBrowser/")) {
+    uaBrowserName = "Meizu Browser";
+    uaBrowserVersion = extractVersion(rawUA, "MZBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "MobileLenovoBrowser/")) {
+    uaBrowserName = "Lenovo Browser";
+    uaBrowserVersion = extractVersion(rawUA, "MobileLenovoBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "Quark/")) {
+    uaBrowserName = "Quark Browser";
+    uaBrowserVersion = extractVersion(rawUA, "Quark/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "UCBrowser/")) {
+    uaBrowserName = "UC Browser";
+    uaBrowserVersion = extractVersion(rawUA, "UCBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "MQQBrowser/")) {
+    uaBrowserName = "QQ Browser";
+    uaBrowserVersion = extractVersion(rawUA, "MQQBrowser/");
+    engineInfo = "Blink";
+} else if (contains(rawUA, "EdgiOS/")) {
     uaBrowserName = "Microsoft Edge (iOS)";
     uaBrowserVersion = extractVersion(rawUA, "EdgiOS/");
     engineInfo = "WebKit";
